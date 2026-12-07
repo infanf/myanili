@@ -7,6 +7,7 @@ import {
   infoboxValue,
   Liveaction,
   liveactionPoster,
+  liveactionTitle,
   platformName,
 } from '@models/liveaction';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
@@ -152,10 +153,8 @@ export class LiveactionDetailsComponent implements OnInit {
   }
 
   get title(): string {
-    const meta = this.liveaction?.meta;
-    const original = this.liveaction?.name || '';
-    if (this.language === 'jp') return original;
-    return meta?.title || this.liveaction?.name_cn || original;
+    if (!this.liveaction) return '';
+    return liveactionTitle(this.liveaction, this.liveaction.meta, this.language);
   }
 
   get alternativeTitles(): string[] {

@@ -172,6 +172,26 @@ export function statusToCollection(status: WatchStatus): BangumiCollectionType {
   }
 }
 
+/** Han, kana or hangul: not an English title */
+const CJK = /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/;
+
+/**
+ * Display title of a subject: the English title from TMDB (if resolved and
+ * cached), otherwise the native title. Bangumi's Chinese title (name_cn) is
+ * never used, as it is a translation for non-Chinese productions; Chinese
+ * productions have a Chinese native title anyway. A "translated" TMDB title
+ * in CJK script is TMDB's fallback to an original title and is skipped too.
+ */
+export function liveactionTitle(
+  subject: Pick<LiveactionSubject, 'name'>,
+  meta?: Pick<LiveactionMeta, 'title'> | null,
+  language?: string | null,
+): string {
+  if (language === 'jp') return subject.name;
+  const english = meta?.title;
+  return english && !CJK.test(english) ? english : subject.name;
+}
+
 /**
  * Poster of a subject. Only Bangumi's poster (original language version) is
  * used, TMDB posters are never shown.

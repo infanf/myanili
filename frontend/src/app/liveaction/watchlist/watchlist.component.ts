@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { DateTimeFrom } from '@components/luxon-helper';
-import { ListLiveaction, Liveaction, liveactionPoster, LiveactionUpdate } from '@models/liveaction';
+import {
+  ListLiveaction,
+  Liveaction,
+  liveactionPoster,
+  liveactionTitle,
+  LiveactionUpdate,
+} from '@models/liveaction';
 import { BangumiEpisode, BangumiService } from '@services/anime/bangumi.service';
 import { DialogueService } from '@services/dialogue.service';
 import { GlobalService } from '@services/global.service';
@@ -110,8 +116,7 @@ export class LiveactionWatchlistComponent implements OnInit {
   }
 
   getTitle(entry: ListLiveaction): string {
-    if (this.settings.language$.value === 'jp') return entry.subject.name;
-    return entry.meta?.title || entry.subject.name_cn || entry.subject.name;
+    return liveactionTitle(entry.subject, entry.meta, this.settings.language$.value);
   }
 
   getPoster(entry: ListLiveaction): string {

@@ -10,7 +10,7 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { ViewSettingsComponent } from '@components/view-settings/view-settings.component';
 import { Anime } from '@models/anime';
-import { ListLiveaction, platformName } from '@models/liveaction';
+import { ListLiveaction, liveactionTitle, platformName } from '@models/liveaction';
 import { Manga } from '@models/manga';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { AnilistService } from '@services/anilist.service';
@@ -215,7 +215,7 @@ export class SearchComponent implements AfterViewInit {
    * the native title is the Bangumi subject name
    */
   liveTitle(result: ListLiveaction): string {
-    return result.meta?.title || result.subject.name;
+    return liveactionTitle(result.subject, result.meta);
   }
 
   filterResults() {

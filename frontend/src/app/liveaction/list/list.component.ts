@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { WatchStatus } from '@models/anime';
-import { ListLiveaction, liveactionPoster } from '@models/liveaction';
+import { ListLiveaction, liveactionPoster, liveactionTitle } from '@models/liveaction';
 import { BangumiService } from '@services/anime/bangumi.service';
 import { GlobalService } from '@services/global.service';
 import { LiveactionService } from '@services/liveaction/liveaction.service';
@@ -79,8 +79,7 @@ export class LiveactionListComponent implements OnInit {
   }
 
   getTitle(entry: ListLiveaction, language: string | null): string {
-    if (language === 'jp') return entry.subject.name;
-    return entry.meta?.title || entry.subject.name_cn || entry.subject.name;
+    return liveactionTitle(entry.subject, entry.meta, language);
   }
 
   getPoster(entry: ListLiveaction): string | undefined {

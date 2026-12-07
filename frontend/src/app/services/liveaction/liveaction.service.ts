@@ -11,6 +11,7 @@ import {
   LiveactionMeta,
   liveactionPoster,
   LiveactionSubject,
+  liveactionTitle,
   LiveactionUpdate,
   RelatedLiveaction,
   statusToCollection,
@@ -315,7 +316,7 @@ export class LiveactionService {
           subjects.map(async subject => {
             const meta = await this.getCachedMeta(subject.id);
             return {
-              title: meta?.title || subject.name,
+              title: liveactionTitle(subject, meta),
               poster: liveactionPoster(subject),
               mediaType:
                 meta?.mediaType === 'movie' || subject.platform === '电影' ? 'movie' : 'tv',
