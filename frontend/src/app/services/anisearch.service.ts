@@ -23,7 +23,7 @@ export class AnisearchService {
   private userSubject = new BehaviorSubject<AnisearchUser | undefined>(undefined);
   loggedIn = false;
   /**
-   * Whether the session may access live action lists (scope ratings.drama).
+   * Whether the session may access live action lists (scope ratings.movie).
    * Connections made before live action support only have the anime and
    * manga scopes; undefined until checked.
    */
