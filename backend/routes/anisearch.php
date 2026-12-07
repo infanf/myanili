@@ -46,8 +46,8 @@ $router->group(['prefix' => 'anisearch'], function () use ($router) {
             
             $authorizationUrl = $provider->getAuthorizationUrl([
                 "response_type" => 'code',
-                // ratings.drama: live action lists (/v1/my/drama), added 2026-12
-                'scope' => env('ANISEARCH_SCOPES', 'ratings.anime ratings.manga ratings.drama user.profile'),
+                // ratings.movie: live action lists (/v1/my/drama), added 2026-12
+                'scope' => env('ANISEARCH_SCOPES', 'ratings.anime ratings.manga ratings.movie user.profile'),
                 'code_challenge' => $code_challenge,
                 'code_challenge_method' => 'S256',
             ]);
