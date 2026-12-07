@@ -36,7 +36,7 @@ import { MydramalistService } from './mydramalist.service';
 export class LiveactionService {
   private readonly metaTtl = 60 * 60 * 24;
 
-  private readonly mirrorServiceNames = ['Trakt', 'SIMKL', 'MyDramaList'] as const;
+  private readonly mirrorServiceNames = ['Trakt', 'SIMKL', 'MyDramaList', 'aniSearch'] as const;
 
   constructor(
     private bangumi: BangumiService,
@@ -150,6 +150,7 @@ export class LiveactionService {
         ? this.simkl.updateLiveaction(ids, data, previous?.num_watched_episodes)
         : Promise.resolve(),
       this.mydramalist.updateEntry(meta?.mdl, data),
+      this.updateAnisearch(meta, data),
     ]);
     results.forEach((result, i) => {
       if (result.status === 'rejected') {
@@ -169,6 +170,7 @@ export class LiveactionService {
       ids ? this.trakt.deleteLiveaction(ids) : Promise.resolve(),
       ids ? this.simkl.deleteLiveaction(ids) : Promise.resolve(),
       this.mydramalist.deleteEntry(meta?.mdl),
+      this.deleteAnisearch(meta),
     ]);
     results.forEach((result, i) => {
       if (result.status === 'rejected') {
@@ -178,6 +180,38 @@ export class LiveactionService {
         );
       }
     });
+  }
+
+  /**
+   * aniSearch mirror (ratings API type "drama"). Skipped while the connection
+   * lacks live action access; the aniSearch service then shows a hint to
+   * reconnect instead of failing every update.
+   */
+  private async updateAnisearch(meta: LiveactionMeta | undefined, data: LiveactionUpdate) {
+    const id = await this.anisearchSyncId(meta);
+    if (!id) return;
+    await this.anisearch.updateEntry(
+      id,
+      {
+        status: data.status,
+        score: data.score,
+        num_watched_episodes: data.num_watched_episodes,
+        comments: data.comment,
+      },
+      'drama',
+    );
+  }
+
+  private async deleteAnisearch(meta: LiveactionMeta | undefined) {
+    const id = await this.anisearchSyncId(meta);
+    if (id) await this.anisearch.deleteEntry(id, 'drama');
+  }
+
+  /** aniSearch ID to mirror to, undefined if not mapped, not logged in or without access */
+  private async anisearchSyncId(meta?: LiveactionMeta): Promise<number | undefined> {
+    const id = meta?.anisearch;
+    if (!id || !this.anisearch.loggedIn) return undefined;
+    return (await this.anisearch.checkLiveactionAccess()) ? id : undefined;
   }
 
   getIds(meta?: LiveactionMeta): LiveactionIds | undefined {

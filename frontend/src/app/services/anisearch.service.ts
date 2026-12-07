@@ -22,6 +22,12 @@ export class AnisearchService {
 
   private userSubject = new BehaviorSubject<AnisearchUser | undefined>(undefined);
   loggedIn = false;
+  /**
+   * Whether the session may access live action lists (scope ratings.drama).
+   * Connections made before live action support only have the anime and
+   * manga scopes; undefined until checked.
+   */
+  liveactionAccess?: boolean;
 
   constructor(
     private cache: CacheService,
@@ -36,6 +42,7 @@ export class AnisearchService {
           this.userSubject.next(user);
           if (user) {
             this.connection.clearError('anisearch');
+            this.checkLiveactionAccess();
           } else {
             this.reportConnectionError();
           }
@@ -95,7 +102,11 @@ export class AnisearchService {
             localStorage.setItem('anisearchClientId', this.clientId);
             this.checkLogin().then(user => {
               this.userSubject.next(user);
-              if (user) this.connection.clearError('anisearch');
+              if (user) {
+                this.connection.clearError('anisearch');
+                delete this.liveactionAccess;
+                this.checkLiveactionAccess();
+              }
               resolve();
             });
           } else {
@@ -139,6 +150,7 @@ export class AnisearchService {
     this.refreshToken = '';
     this.clientId = '';
     this.loggedIn = false;
+    delete this.liveactionAccess;
     this.connection.clearError('anisearch');
     localStorage.removeItem('anisearchAccessToken');
     localStorage.removeItem('anisearchRefreshToken');
@@ -146,9 +158,52 @@ export class AnisearchService {
     this.userSubject.next(undefined);
   }
 
+  /**
+   * Check once per session whether the live action lists are accessible and
+   * show a hint to reconnect if the scope is missing.
+   */
+  async checkLiveactionAccess(secondTry = false): Promise<boolean> {
+    if (!this.accessToken) return false;
+    if (this.liveactionAccess !== undefined) return this.liveactionAccess;
+    const response = await fetch(`${this.baseUrl}v1/my/drama/ratings`, {
+      headers: { Authorization: `Bearer ${this.accessToken}` },
+    }).catch(() => undefined);
+    if (!response) return false;
+    if (response.ok) {
+      this.liveactionAccess = true;
+      return true;
+    }
+    if (await this.isScopeError(response, 'drama')) return false;
+    if (!secondTry && response.status === 401 && (await this.refreshTokens())) {
+      return this.checkLiveactionAccess(true);
+    }
+    return false;
+  }
+
+  /**
+   * A 401 with "invalid_scope" means the connection lacks a scope (e.g. live
+   * action for connections made before it was available). Refreshing the
+   * token does not help, the user has to reconnect.
+   */
+  private async isScopeError(response: Response, type: AnisearchListType): Promise<boolean> {
+    if (type !== 'drama' || response.status !== 401) return false;
+    const body = (await response
+      .clone()
+      .json()
+      .catch(() => ({}))) as { error?: string };
+    if (body.error !== 'invalid_scope') return false;
+    this.liveactionAccess = false;
+    this.connection.reportError(
+      'anisearch',
+      'Your aniSearch connection has no access to live action lists yet. ' +
+        'Disconnect and reconnect aniSearch to grant it.',
+    );
+    return true;
+  }
+
   async deleteEntry(
     id?: number,
-    type: 'anime' | 'manga' = 'anime',
+    type: AnisearchListType = 'anime',
     secondTry = false,
   ): Promise<void> {
     if (!id) return;
@@ -158,6 +213,9 @@ export class AnisearchService {
       headers: { Authorization: `Bearer ${this.accessToken}` },
     });
     if (!response.ok) {
+      if (await this.isScopeError(response, type)) {
+        throw new Error('aniSearch: live action access missing, please reconnect');
+      }
       if (!secondTry && response.status === 401 && (await this.refreshTokens())) {
         return this.deleteEntry(id, type, true);
       }
@@ -168,7 +226,7 @@ export class AnisearchService {
   async updateEntry(
     id?: number,
     data?: Partial<MyAnimeUpdate | MyMangaUpdate> & { status: WatchStatus | ReadStatus },
-    type: 'anime' | 'manga' = 'anime',
+    type: AnisearchListType = 'anime',
     secondTry = false,
   ): Promise<void> {
     if (!id || !data || !this.accessToken) return;
@@ -180,6 +238,9 @@ export class AnisearchService {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${this.accessToken}` },
     });
     if (!response.ok) {
+      if (await this.isScopeError(response, type)) {
+        throw new Error('aniSearch: live action access missing, please reconnect');
+      }
       if (!secondTry && response.status === 401 && (await this.refreshTokens())) {
         return this.updateEntry(id, data, type, true);
       }
@@ -313,6 +374,9 @@ export interface AnisearchRelated {
   year: number;
   genres: string[];
 }
+
+/** List types of the ratings API; live action is called "drama" there */
+export type AnisearchListType = 'anime' | 'manga' | 'drama';
 
 export interface AnisearchUser {
   id: number;
