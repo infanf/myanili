@@ -12,6 +12,8 @@
         size="20"
         (click)="anisearchLogoff()"
       ></myanili-icon>
+      <!-- e.g. missing live action scope: reconnect required -->
+      <myanili-connection-error service="anisearch"></myanili-connection-error>
     } @else {
       <myanili-connection-error service="anisearch"></myanili-connection-error>
       <button
