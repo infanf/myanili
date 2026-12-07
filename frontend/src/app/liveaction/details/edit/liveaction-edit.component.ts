@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, Input, OnInit } from '@angular/core';
+import { StreamPipe } from '@components/stream.pipe';
 import { TmdbComponent } from '@external/tmdb/tmdb.component';
-import { Liveaction, LiveactionUpdate } from '@models/liveaction';
+import { Liveaction, LiveactionExtension, LiveactionUpdate } from '@models/liveaction';
 import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { DialogueService } from '@services/dialogue.service';
 import { LiveactionService } from '@services/liveaction/liveaction.service';
@@ -27,17 +28,21 @@ export class LiveactionEditComponent implements OnInit {
 
   edit?: LiveactionUpdate;
   mapping?: Mapping;
+  /** Personal data: streaming provider, region and stream ID */
+  extension: LiveactionExtension = {};
   episodes = 0;
   busy = false;
 
   private originalEdit = '';
   private originalMapping = '';
+  private originalExtension = '';
 
   constructor(
     public modal: NgbActiveModal,
     private modalService: NgbModal,
     private dialogue: DialogueService,
     private liveactionService: LiveactionService,
+    public streamPipe: StreamPipe,
   ) {}
 
   ngOnInit() {
@@ -62,6 +67,12 @@ export class LiveactionEditComponent implements OnInit {
     this.episodes = this.liveactionService.getEpisodes(this.liveaction, meta);
     this.originalEdit = JSON.stringify(this.edit);
     this.originalMapping = JSON.stringify(this.mapping);
+    this.extension = {
+      streaming: this.liveaction.extension?.streaming || '',
+      streamingId: this.liveaction.extension?.streamingId || '',
+      region: this.liveaction.extension?.region || '',
+    };
+    this.originalExtension = JSON.stringify(this.extension);
   }
 
   get isMovie() {
@@ -71,7 +82,8 @@ export class LiveactionEditComponent implements OnInit {
   hasUnsavedChanges(): boolean {
     return (
       JSON.stringify(this.edit) !== this.originalEdit ||
-      JSON.stringify(this.mapping) !== this.originalMapping
+      JSON.stringify(this.mapping) !== this.originalMapping ||
+      JSON.stringify(this.extension) !== this.originalExtension
     );
   }
 
@@ -89,6 +101,12 @@ export class LiveactionEditComponent implements OnInit {
           trakt: this.mapping.trakt?.trim() || undefined,
           simkl: Number(this.mapping.simkl) || undefined,
         });
+      }
+      if (JSON.stringify(this.extension) !== this.originalExtension) {
+        this.liveaction.extension = await this.liveactionService.setExtension(
+          this.liveaction.id,
+          this.extension,
+        );
       }
       const data = { ...this.edit };
       if (data.status === 'completed' && this.episodes) {

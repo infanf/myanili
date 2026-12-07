@@ -6,6 +6,8 @@ import { IconModule } from '@icon/icon.module';
 import { NgbModalModule } from '@ng-bootstrap/ng-bootstrap';
 import { AngularSvgIconModule } from 'angular-svg-icon';
 
+import { StreamingComponent } from '../anime/widget/streaming/streaming.component';
+
 import { AnnNewsComponent } from './ann-news/ann-news.component';
 import { DateAgoPipe } from './date-ago.pipe';
 import { DayPipe } from './day.pipe';
@@ -36,6 +38,7 @@ import { WidgetSeasonComponent } from './widget-season/widget-season.component';
 
 @NgModule({
   declarations: [
+    StreamingComponent,
     ValuePairComponent,
     ValuePairArrayComponent,
     MediaCardComponent,
@@ -73,6 +76,7 @@ import { WidgetSeasonComponent } from './widget-season/widget-season.component';
     RouterModule,
   ],
   exports: [
+    StreamingComponent,
     AnnNewsComponent,
     ValuePairComponent,
     ValuePairArrayComponent,

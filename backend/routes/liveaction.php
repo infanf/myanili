@@ -6,7 +6,48 @@ use App\Providers\BangumiServiceProvider as BangumiServiceProvider;
 use App\Services\LiveactionResolver;
 use Illuminate\Http\Request;
 
+/**
+ * Bangumi username of the request's access token, null if invalid. Cached per
+ * instance for a few minutes to spare Bangumi a request per call.
+ */
+function liveactionBangumiUser(Request $request): ?string
+{
+    static $cache = [];
+    $authHeader = (string) $request->header('Authorization', '');
+    if (!$authHeader) {
+        return null;
+    }
+    $key = hash('sha256', $authHeader);
+    if (isset($cache[$key]) && $cache[$key]['expires'] > time()) {
+        return $cache[$key]['user'];
+    }
+    $userinfo = BangumiServiceProvider::getUserInfo($authHeader);
+    $user = json_decode((string) $userinfo['body'], true);
+    if ($userinfo['status'] !== 200 || empty($user['username'])) {
+        return null;
+    }
+    $cache[$key] = ['user' => $user['username'], 'expires' => time() + 600];
+    return $user['username'];
+}
+
 $router->group(['prefix' => 'liveaction'], function () use ($router) {
+    /** Personal data (streaming provider, region, stream ID) of the Bangumi user */
+    $router->get('extensions', function (Request $request) {
+        $user = liveactionBangumiUser($request);
+        if (!$user) {
+            return response()->json(['error' => 'Invalid Bangumi session'], 401);
+        }
+        return response()->json((object) LiveactionResolver::getUserExtensions($user));
+    });
+
+    $router->put('extension/{id:\d+}', function (Request $request, int $id) {
+        $user = liveactionBangumiUser($request);
+        if (!$user) {
+            return response()->json(['error' => 'Invalid Bangumi session'], 401);
+        }
+        return response()->json((object) LiveactionResolver::setUserExtension($user, $id, $request->all()));
+    });
+
     $router->get('meta/{id:\d+}', function (int $id) {
         $meta = LiveactionResolver::getMeta($id);
         if (!$meta) {

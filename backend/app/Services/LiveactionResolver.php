@@ -143,6 +143,50 @@ class LiveactionResolver
         $stmt->execute();
     }
 
+    /**
+     * Personal live action data of a Bangumi user (streaming provider, region,
+     * stream ID), keyed by Bangumi subject ID. Bangumi has no private notes
+     * field (comments are public), so it is stored here.
+     *
+     * @return array<int, array>
+     */
+    public static function getUserExtensions(string $user): array
+    {
+        $stmt = self::db()->prepare("SELECT bangumi_id, data FROM user_liveaction WHERE user = :user");
+        $stmt->bindValue(':user', $user);
+        $result = $stmt->execute();
+        $extensions = [];
+        while ($row = $result->fetchArray(SQLITE3_ASSOC)) {
+            $extensions[intval($row['bangumi_id'])] = json_decode($row['data'], true) ?: [];
+        }
+        return $extensions;
+    }
+
+    /** Store (or, without any value, remove) personal live action data */
+    public static function setUserExtension(string $user, int $bangumiId, array $input): array
+    {
+        $data = array_filter([
+            'streaming' => preg_match('/^[\w-]{1,40}$/', (string) ($input['streaming'] ?? ''))
+                ? (string) $input['streaming'] : null,
+            'streamingId' => mb_substr(trim((string) ($input['streamingId'] ?? '')), 0, 300) ?: null,
+            'region' => mb_substr(trim((string) ($input['region'] ?? '')), 0, 10) ?: null,
+        ]);
+        if (!$data) {
+            $stmt = self::db()->prepare("DELETE FROM user_liveaction WHERE user = :user AND bangumi_id = :id");
+        } else {
+            $stmt = self::db()->prepare(
+                "INSERT OR REPLACE INTO user_liveaction (user, bangumi_id, data, updated)
+                VALUES (:user, :id, :data, :updated)"
+            );
+            $stmt->bindValue(':data', json_encode($data));
+            $stmt->bindValue(':updated', time(), SQLITE3_INTEGER);
+        }
+        $stmt->bindValue(':user', $user);
+        $stmt->bindValue(':id', $bangumiId, SQLITE3_INTEGER);
+        $stmt->execute();
+        return $data;
+    }
+
     /** Trakt slug or numeric ID from a slug, an ID or a pasted trakt.tv URL */
     public static function normalizeTraktSlug(string $input): ?string
     {
@@ -488,6 +532,13 @@ class LiveactionResolver
             $db->exec("DELETE FROM meta WHERE bangumi_id IN (SELECT bangumi_id FROM tmdb_bangumi WHERE bangumi_id > 0)");
             $db->exec("DROP TABLE tmdb_bangumi");
         }
+        $db->exec("CREATE TABLE IF NOT EXISTS user_liveaction (
+            user TEXT NOT NULL,
+            bangumi_id INTEGER NOT NULL,
+            data TEXT NOT NULL,
+            updated INTEGER NOT NULL,
+            PRIMARY KEY (user, bangumi_id)
+        )");
         $columns = [];
         $result = $db->query("PRAGMA table_info(mapping)");
         while ($column = $result->fetchArray(SQLITE3_ASSOC)) {

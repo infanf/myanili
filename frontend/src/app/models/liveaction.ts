@@ -105,15 +105,29 @@ export interface LiveactionCollection {
   subject?: LiveactionSubject;
 }
 
+/**
+ * Personal data of a live action entry, like the anime list extension.
+ * Stored per Bangumi user in the backend, as Bangumi comments are public.
+ */
+export interface LiveactionExtension {
+  /** Streaming provider ID, see StreamPipe */
+  streaming?: string;
+  streamingId?: string;
+  /** Region of the streaming offer (country code) */
+  region?: string;
+}
+
 export interface ListLiveaction {
   subject: LiveactionSubject;
   list_status?: LiveactionListStatus;
   meta?: LiveactionMeta;
+  extension?: LiveactionExtension;
 }
 
 export interface Liveaction extends LiveactionSubject {
   meta?: LiveactionMeta;
   my_list_status?: LiveactionListStatus;
+  extension?: LiveactionExtension;
 }
 
 /** Live action adaptation shown on anime/manga details */

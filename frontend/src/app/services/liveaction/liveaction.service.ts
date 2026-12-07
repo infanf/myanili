@@ -7,6 +7,7 @@ import {
   ListLiveaction,
   Liveaction,
   LiveactionCollection,
+  LiveactionExtension,
   LiveactionIds,
   LiveactionMeta,
   liveactionPoster,
@@ -75,16 +76,18 @@ export class LiveactionService {
   }
 
   async getLiveaction(id: number): Promise<Liveaction | undefined> {
-    const [subject, meta, collection] = await Promise.all([
+    const [subject, meta, collection, extensions] = await Promise.all([
       this.bangumi.getSubject(id),
       this.getMeta(id),
       this.bangumi.getCollection(id),
+      this.getExtensions(),
     ]);
     if (!subject) return undefined;
     return {
       ...subject,
       meta,
       my_list_status: collection ? this.toListStatus(collection) : undefined,
+      extension: extensions[id],
     };
   }
 
@@ -109,12 +112,10 @@ export class LiveactionService {
    * taken from the local cache; update() and delete() resolve it on demand.
    */
   async list(status: WatchStatus, limit = 50, offset = 0): Promise<ListLiveaction[]> {
-    const collections = await this.bangumi.getCollections(
-      6,
-      statusToCollection(status),
-      limit,
-      offset,
-    );
+    const [collections, extensions] = await Promise.all([
+      this.bangumi.getCollections(6, statusToCollection(status), limit, offset),
+      this.getExtensions(),
+    ]);
     return Promise.all(
       collections.flatMap(collection =>
         collection.subject
@@ -123,6 +124,7 @@ export class LiveactionService {
                 subject: collection.subject as LiveactionSubject,
                 list_status: this.toListStatus(collection),
                 meta: await this.getCachedMeta(collection.subject_id),
+                extension: extensions[collection.subject_id],
               }))(),
             ]
           : [],
@@ -236,6 +238,49 @@ export class LiveactionService {
       meta?.seasons?.find(season => season.number === meta.season)?.episodes ||
       0
     );
+  }
+
+  private extensions?: Promise<Record<number, LiveactionExtension>>;
+
+  /** Personal data (streaming provider etc.) of all entries, loaded once per session */
+  getExtensions(): Promise<Record<number, LiveactionExtension>> {
+    const auth = this.bangumi.accessTokenHeader;
+    if (!auth) return Promise.resolve({});
+    if (!this.extensions) {
+      this.extensions = fetch(`${environment.backend}liveaction/extensions`, {
+        headers: { Authorization: auth },
+      })
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        })
+        .catch(() => {
+          // Don't keep a failed load for the whole session
+          delete this.extensions;
+          return {};
+        });
+    }
+    return this.extensions;
+  }
+
+  async setExtension(id: number, extension: LiveactionExtension): Promise<LiveactionExtension> {
+    const auth = this.bangumi.accessTokenHeader;
+    if (!auth) throw new Error('Bangumi login required');
+    const response = await fetch(`${environment.backend}liveaction/extension/${id}`, {
+      method: 'PUT',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify(extension),
+    });
+    if (!response.ok) throw new Error(`Saving failed: HTTP ${response.status}`);
+    const saved = (await response.json()) as LiveactionExtension;
+    const extensions = { ...(await this.getExtensions()) };
+    if (Object.keys(saved).length) {
+      extensions[id] = saved;
+    } else {
+      delete extensions[id];
+    }
+    this.extensions = Promise.resolve(extensions);
+    return saved;
   }
 
   /** Store a manual TMDB/aniSearch/MDL/Trakt/SIMKL mapping; shared with all users of this backend */

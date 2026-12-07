@@ -63,6 +63,12 @@
               @if (nextAirdate(entry); as airdate) {
                 <span>{{ airdate.toJSDate() | date: 'EEE, MMM d' }}</span>
               }
+              @if (entry.extension?.streaming) {
+                <myanili-streaming
+                  [provider]="entry.extension?.streaming"
+                  [country]="entry.extension?.region"
+                ></myanili-streaming>
+              }
             </div>
           </div>
           <button
@@ -87,6 +93,7 @@
           <th>Name</th>
           <th colspan="2">Episode</th>
           <th>Aired</th>
+          <th></th>
           <th>
             <span class="mx-2">
               <myanili-icon-progress
@@ -100,7 +107,7 @@
         @for (entry of entries; track entry.subject.id; let i = $index) {
           @if (isFirstUpcoming(i)) {
             <tr class="upcoming-divider">
-              <td colspan="5" class="text-center">
+              <td colspan="6" class="text-center">
                 <myanili-icon name="clock" size="14" class="me-1"></myanili-icon>
                 airing later
               </td>
@@ -124,6 +131,12 @@
               }
             </td>
             <td>
+              <myanili-streaming
+                [provider]="entry.extension?.streaming"
+                [country]="entry.extension?.region"
+              ></myanili-streaming>
+            </td>
+            <td>
               <myanili-icon
                 class="mx-2"
                 [class.cursor-pointer]="!isSeen(entry)"
@@ -134,7 +147,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="5" class="text-center text-body-secondary">Nothing to watch today.</td>
+            <td colspan="6" class="text-center text-body-secondary">Nothing to watch today.</td>
           </tr>
         }
       </tbody>

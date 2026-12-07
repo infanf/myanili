@@ -54,6 +54,47 @@
       </div>
     }
 
+    <!-- Streaming provider (personal, like the anime list extension) -->
+    <div class="row mb-2">
+      <div class="col-4 fw-bold text-end">Streaming</div>
+      <div class="col-5">
+        <select
+          class="form-select form-select-sm"
+          [(ngModel)]="extension.streaming"
+          [disabled]="busy"
+        >
+          @for (provider of streamPipe.providers; track provider.id) {
+            <option [value]="provider.id">{{ provider.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="col-3">
+        <input
+          class="form-control form-control-sm"
+          [(ngModel)]="extension.region"
+          [disabled]="busy"
+          enterkeyhint="done"
+          placeholder="Region"
+        />
+      </div>
+    </div>
+
+    <!-- Stream ID (appended to the provider's URL prefix) -->
+    @if (extension.streaming) {
+      <div class="row mb-2">
+        <div class="col-4 fw-bold text-end">Stream ID</div>
+        <div class="col-8">
+          <input
+            class="form-control form-control-sm"
+            externalId
+            [(ngModel)]="extension.streamingId"
+            [disabled]="busy"
+            enterkeyhint="done"
+          />
+        </div>
+      </div>
+    }
+
     <!-- TMDB mapping (shared with all users, used for English data, Trakt and SIMKL) -->
     <div class="row mb-2">
       <div class="col-4 fw-bold text-end">TMDB</div>

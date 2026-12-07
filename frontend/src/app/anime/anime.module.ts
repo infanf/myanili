@@ -29,7 +29,6 @@ import { SeasonListComponent } from './season/list/list.component';
 import { SeasonPlannerComponent } from './season/planner/planner.component';
 import { SeasonComponent } from './season/season.component';
 import { WatchlistComponent } from './watchlist/watchlist.component';
-import { StreamingComponent } from './widget/streaming/streaming.component';
 
 @NgModule({
   declarations: [
@@ -49,7 +48,6 @@ import { StreamingComponent } from './widget/streaming/streaming.component';
     SeasonListComponent,
     SeasonPlannerComponent,
     StaffComponent,
-    StreamingComponent,
     WatchlistComponent,
     StreamsComponent,
     VideosComponent,
@@ -110,7 +108,6 @@ import { StreamingComponent } from './widget/streaming/streaming.component';
     SeasonGridComponent,
     SeasonListComponent,
     StaffComponent,
-    StreamingComponent,
     WatchlistComponent,
   ],
 })

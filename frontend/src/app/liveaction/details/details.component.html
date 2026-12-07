@@ -68,6 +68,29 @@
                 }
               </span>
             }
+            @if (liveaction.extension?.streaming; as streaming) {
+              <span>&middot;</span>
+              @if (liveaction.extension?.streamingId) {
+                <a
+                  href="{{ streaming | stream: 'urlprefix' }}{{
+                    liveaction.extension!.streamingId
+                  }}"
+                  target="_blank"
+                >
+                  <myanili-streaming
+                    [provider]="streaming"
+                    [country]="liveaction.extension?.region"
+                    variant="full"
+                  ></myanili-streaming>
+                </a>
+              } @else {
+                <myanili-streaming
+                  [provider]="streaming"
+                  [country]="liveaction.extension?.region"
+                  variant="full"
+                ></myanili-streaming>
+              }
+            }
           </div>
           @if (liveaction.meta?.genres?.length) {
             <div class="mb-3">
