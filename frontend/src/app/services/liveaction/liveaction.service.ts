@@ -216,10 +216,12 @@ export class LiveactionService {
   }
 
   getIds(meta?: LiveactionMeta): LiveactionIds | undefined {
-    if (!meta || (!meta.tmdb && !meta.imdb)) return undefined;
+    if (!meta || (!meta.tmdb && !meta.imdb && !meta.trakt && !meta.simkl)) return undefined;
     return {
       tmdb: meta.tmdb,
       imdb: meta.imdb || undefined,
+      trakt: meta.trakt || undefined,
+      simkl: meta.simkl || undefined,
       mediaType: meta.mediaType,
       season: meta.season || 1,
     };
@@ -236,7 +238,7 @@ export class LiveactionService {
     );
   }
 
-  /** Store a manual TMDB/aniSearch/MDL mapping; shared with all users of this backend */
+  /** Store a manual TMDB/aniSearch/MDL/Trakt/SIMKL mapping; shared with all users of this backend */
   async setMapping(
     id: number,
     mapping: {
@@ -245,6 +247,8 @@ export class LiveactionService {
       season?: number;
       anisearch?: number;
       mdl?: string;
+      trakt?: string;
+      simkl?: number;
     },
   ): Promise<LiveactionMeta | undefined> {
     const auth = this.bangumi.accessTokenHeader;

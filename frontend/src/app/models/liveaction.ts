@@ -138,6 +138,9 @@ export interface LiveactionUpdate {
 export interface LiveactionIds {
   tmdb?: number;
   imdb?: string;
+  /** Trakt slug and SIMKL ID, preferred over TMDB/IMDb (may be set manually) */
+  trakt?: string;
+  simkl?: number;
   mediaType: 'movie' | 'tv';
   season: number;
 }

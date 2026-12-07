@@ -250,6 +250,8 @@ export class SimklService {
   }
 
   private liveactionItem(ids: LiveactionIds) {
+    // The SIMKL ID identifies the entry unambiguously and may be a manual correction
+    if (ids.simkl) return { ids: { simkl: ids.simkl } };
     const itemIds: { tmdb?: string; imdb?: string } = {};
     if (ids.tmdb) itemIds.tmdb = String(ids.tmdb);
     if (ids.imdb) itemIds.imdb = ids.imdb;

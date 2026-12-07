@@ -409,6 +409,8 @@ export class TraktService {
   }
 
   private liveactionItem(ids: LiveactionIds) {
+    // The slug identifies the entry unambiguously and may be a manual correction
+    if (ids.trakt) return { ids: { slug: ids.trakt } };
     const itemIds: { tmdb?: number; imdb?: string } = {};
     if (ids.tmdb) itemIds.tmdb = ids.tmdb;
     if (ids.imdb) itemIds.imdb = ids.imdb;

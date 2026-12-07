@@ -53,7 +53,9 @@ $router->group(['prefix' => 'liveaction'], function () use ($router) {
             intval($request->input('season', 1)),
             intval($request->input('anisearch', 0)) ?: null,
             LiveactionResolver::normalizeMdlSlug((string) $request->input('mdl', '')),
-            $user['username']
+            $user['username'],
+            LiveactionResolver::normalizeTraktSlug((string) $request->input('trakt', '')),
+            LiveactionResolver::normalizeSimklId((string) $request->input('simkl', ''))
         );
         return response()->json(LiveactionResolver::getMeta($id, true));
     });

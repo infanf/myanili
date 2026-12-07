@@ -146,6 +146,58 @@
       </div>
     </div>
 
+    <!-- Trakt (slug or URL, shared mapping) -->
+    <div class="row mb-2">
+      <div class="col-4 fw-bold text-end">Trakt</div>
+      <div class="col-8">
+        <div class="input-group input-group-sm">
+          <input
+            class="form-control"
+            externalId="trakt"
+            [(ngModel)]="mapping.trakt"
+            [disabled]="busy"
+            placeholder="Slug or URL"
+            enterkeyhint="done"
+          />
+          @if (mapping.trakt) {
+            <a
+              class="btn btn-outline-secondary"
+              [href]="'https://trakt.tv/' + (isMovie ? 'movies/' : 'shows/') + mapping.trakt"
+              target="_blank"
+            >
+              <myanili-icon name="box-arrow-up-right" size="16"></myanili-icon>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- SIMKL (ID or URL, shared mapping) -->
+    <div class="row mb-2">
+      <div class="col-4 fw-bold text-end">SIMKL</div>
+      <div class="col-8">
+        <div class="input-group input-group-sm">
+          <input
+            class="form-control"
+            externalId="simkl"
+            [(ngModel)]="mapping.simkl"
+            [disabled]="busy"
+            placeholder="ID or URL"
+            enterkeyhint="done"
+          />
+          @if (mapping.simkl) {
+            <a
+              class="btn btn-outline-secondary"
+              [href]="'https://simkl.com/' + (isMovie ? 'movies/' : 'tv/') + mapping.simkl"
+              target="_blank"
+            >
+              <myanili-icon name="box-arrow-up-right" size="16"></myanili-icon>
+            </a>
+          }
+        </div>
+      </div>
+    </div>
+
     <!-- Comment -->
     <div class="mb-2">
       <div class="fw-bold">Comment</div>

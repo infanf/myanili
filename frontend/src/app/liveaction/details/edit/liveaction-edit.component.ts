@@ -11,6 +11,8 @@ interface Mapping {
   season: number;
   anisearch?: number;
   mdl?: string;
+  trakt?: string;
+  simkl?: number;
 }
 
 @Component({
@@ -54,6 +56,8 @@ export class LiveactionEditComponent implements OnInit {
       season: meta?.season || 1,
       anisearch: meta?.anisearch || undefined,
       mdl: meta?.mdl || undefined,
+      trakt: meta?.trakt || undefined,
+      simkl: meta?.simkl || undefined,
     };
     this.episodes = this.liveactionService.getEpisodes(this.liveaction, meta);
     this.originalEdit = JSON.stringify(this.edit);
@@ -82,6 +86,8 @@ export class LiveactionEditComponent implements OnInit {
           season: this.isMovie ? 1 : this.mapping.season,
           anisearch: this.mapping.anisearch || undefined,
           mdl: this.mapping.mdl?.trim() || undefined,
+          trakt: this.mapping.trakt?.trim() || undefined,
+          simkl: Number(this.mapping.simkl) || undefined,
         });
       }
       const data = { ...this.edit };

@@ -86,6 +86,13 @@ class LiveactionResolver
         if (!empty($mapping['mdl_slug'])) {
             $data['mdl'] = $mapping['mdl_slug'];
         }
+        // Manual Trakt/SIMKL IDs win over the ones looked up by TMDB/IMDb ID
+        if (!empty($mapping['trakt_slug'])) {
+            $data['trakt'] = $mapping['trakt_slug'];
+        }
+        if (!empty($mapping['simkl_id'])) {
+            $data['simkl'] = intval($mapping['simkl_id']);
+        }
         $data['anisearch'] = !empty($mapping['anisearch_id'])
             ? intval($mapping['anisearch_id'])
             : (($data['imdb'] ? AnisearchDatabase::getMovieIdByExternalId($data['imdb']) : null)
@@ -99,8 +106,8 @@ class LiveactionResolver
     }
 
     /**
-     * Store a manual TMDB/aniSearch/MyDramaList mapping for a Bangumi subject.
-     * Without any ID the mapping is removed.
+     * Store a manual TMDB/aniSearch/MyDramaList/Trakt/SIMKL mapping for a
+     * Bangumi subject. Without any ID the mapping is removed.
      */
     public static function setMapping(
         int $bangumiId,
@@ -109,17 +116,19 @@ class LiveactionResolver
         int $season,
         ?int $anisearchId,
         ?string $mdlSlug,
-        string $user
+        string $user,
+        ?string $traktSlug = null,
+        ?int $simklId = null
     ): void {
-        if (!$tmdbId && !$anisearchId && !$mdlSlug) {
+        if (!$tmdbId && !$anisearchId && !$mdlSlug && !$traktSlug && !$simklId) {
             $stmt = self::db()->prepare("DELETE FROM mapping WHERE bangumi_id = :id");
             $stmt->bindValue(':id', $bangumiId, SQLITE3_INTEGER);
             $stmt->execute();
             return;
         }
         $stmt = self::db()->prepare(
-            "INSERT OR REPLACE INTO mapping (bangumi_id, tmdb_type, tmdb_id, season, anisearch_id, mdl_slug, user, updated)
-            VALUES (:id, :type, :tmdb, :season, :anisearch, :mdl, :user, :updated)"
+            "INSERT OR REPLACE INTO mapping (bangumi_id, tmdb_type, tmdb_id, season, anisearch_id, mdl_slug, trakt_slug, simkl_id, user, updated)
+            VALUES (:id, :type, :tmdb, :season, :anisearch, :mdl, :trakt, :simkl, :user, :updated)"
         );
         $stmt->bindValue(':id', $bangumiId, SQLITE3_INTEGER);
         $stmt->bindValue(':type', $type === 'movie' ? 'movie' : 'tv');
@@ -127,9 +136,31 @@ class LiveactionResolver
         $stmt->bindValue(':season', max(1, $season), SQLITE3_INTEGER);
         $stmt->bindValue(':anisearch', $anisearchId, $anisearchId ? SQLITE3_INTEGER : SQLITE3_NULL);
         $stmt->bindValue(':mdl', $mdlSlug, $mdlSlug ? SQLITE3_TEXT : SQLITE3_NULL);
+        $stmt->bindValue(':trakt', $traktSlug, $traktSlug ? SQLITE3_TEXT : SQLITE3_NULL);
+        $stmt->bindValue(':simkl', $simklId, $simklId ? SQLITE3_INTEGER : SQLITE3_NULL);
         $stmt->bindValue(':user', $user);
         $stmt->bindValue(':updated', time(), SQLITE3_INTEGER);
         $stmt->execute();
+    }
+
+    /** Trakt slug or numeric ID from a slug, an ID or a pasted trakt.tv URL */
+    public static function normalizeTraktSlug(string $input): ?string
+    {
+        $input = trim($input);
+        if (preg_match('#trakt\.tv/(?:shows|movies)/([\w-]+)#i', $input, $matches)) {
+            return strtolower($matches[1]);
+        }
+        return preg_match('/^[\w-]+$/', $input) ? strtolower($input) : null;
+    }
+
+    /** SIMKL ID from an ID or a pasted simkl.com URL */
+    public static function normalizeSimklId(string $input): ?int
+    {
+        $input = trim($input);
+        if (preg_match('#simkl\.[a-z]+/[a-z]+/(\d+)#i', $input, $matches)) {
+            return intval($matches[1]);
+        }
+        return ctype_digit($input) ? (intval($input) ?: null) : null;
     }
 
     /**
@@ -462,7 +493,7 @@ class LiveactionResolver
         while ($column = $result->fetchArray(SQLITE3_ASSOC)) {
             $columns[] = $column['name'];
         }
-        foreach (['anisearch_id' => 'INTEGER', 'mdl_slug' => 'TEXT'] as $column => $type) {
+        foreach (['anisearch_id' => 'INTEGER', 'mdl_slug' => 'TEXT', 'trakt_slug' => 'TEXT', 'simkl_id' => 'INTEGER'] as $column => $type) {
             if (!in_array($column, $columns, true)) {
                 $db->exec("ALTER TABLE mapping ADD COLUMN $column $type");
             }
